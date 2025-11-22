@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EcoTrack – Carte des Indicateurs</title>
+
+    <!-- Leaflet CSS -->
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        #map {
+            height: 100vh;
+            width: 100vw;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Conteneur carte -->
+    <div id="map"></div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // INITIALISATION DE LA CARTE
+        var map = L.map("map").setView([48.8566, 2.3522], 12);
+
+        // Couche OpenStreetMap
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "© OpenStreetMap contributors",
+            maxZoom: 19,
+        }).addTo(map);
+
+        // Fonction pour choisir la couleur selon pollution
+        function getColor(value) {
+            if (value < 25) {
+                return "green";  // Bon
+            } else if (value < 50) {
+                return "orange"; // Moyen
+            } else {
+                return "red";    // Mauvais
+            }
+        }
+
+        // Charger les indicateurs depuis l’API
+        fetch("http://127.0.0.1:8000/indicators?zone_id=1")
+            .then(response => response.json())
+            .then(data => {
+                data.forEach(indicator => {
+
+                    // ⚠ TEMPORAIRE : coordonnées fixes
+                    let lat = 48.8566;
+                    let lng = 2.3522;
+
+                    // Couleur du cercle
+                    const color = getColor(indicator.value);
+
+                    // Affichage du cercle
+                    L.circleMarker([lat, lng], {
+                        radius: 10,
+                        color: color,
+                        fillColor: color,
+                        fillOpacity: 0.7,
+                    })
+                    .addTo(map)
+                    .bindPopup(`
+                        <b>Type :</b> ${indicator.type}<br>
+                        <b>Valeur :</b> ${indicator.value} ${indicator.unit}<br>
+                        <b>Date :</b> ${indicator.timestamp}<br>
+                        <b>Niveau :</b> ${
+                            indicator.value < 25 ? "Bon 😀"
+                            : indicator.value < 50 ? "Moyen 😐"
+                            : "Mauvais 😷"
+                        }
+                    `);
+
+                });
+            })
+            .catch(error => console.error("❌ Erreur API :", error));
+    </script>
+
+</body>
+</html>
